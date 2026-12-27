@@ -15,6 +15,11 @@ Open backlog and long-form planning now live in focused docs under this director
 - [Project Maintenance Roadmap](project-maintenance-roadmap.md)
   - issue migration and backlog-governance work
 
+## Reference
+
+- [Provider Content Hashes](provider-content-hashes.md)
+  - which provider APIs return a usable hash, and how the download cache uses it
+
 ## Maintenance rule
 
 When an item is completed, remove it from the relevant doc instead of turning these files into historical checklists again.

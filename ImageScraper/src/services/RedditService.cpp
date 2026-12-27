@@ -313,6 +313,7 @@ void ImageScraper::RedditService::DownloadContent( const UserInputOptions& input
             m_AfterParam.clear( );
 
             std::vector<std::string> mediaUrls{ };
+            std::unordered_map<std::string, std::string> contentHashes{ };
             int pageNum = 1;
 
             do
@@ -365,7 +366,7 @@ void ImageScraper::RedditService::DownloadContent( const UserInputOptions& input
 
                 Json pageResponse = Json::parse( fetchResult.m_Response );
 
-                std::vector<std::string> pageMediaUrls = GetMediaUrls( pageResponse, options.m_RedditNsfwFilter );
+                std::vector<std::string> pageMediaUrls = GetMediaUrls( pageResponse, options.m_RedditNsfwFilter, contentHashes );
                 mediaUrls.insert( mediaUrls.end( ), pageMediaUrls.begin( ), pageMediaUrls.end( ) );
 
                 const std::size_t maxItems = static_cast< std::size_t >( options.m_RedditMaxMediaItems );
@@ -400,7 +401,7 @@ void ImageScraper::RedditService::DownloadContent( const UserInputOptions& input
                 return;
             }
 
-            const std::optional<int> filesDownloaded = DownloadMediaUrls( mediaUrls, dir );
+            const std::optional<int> filesDownloaded = DownloadMediaUrls( mediaUrls, dir, contentHashes );
             if( !filesDownloaded.has_value( ) )
             {
                 if( IsCancelled( ) )
@@ -457,9 +458,10 @@ bool ImageScraper::RedditService::TryPerformAppOnlyAuth( )
     return true;
 }
 
-std::vector<std::string> ImageScraper::RedditService::GetMediaUrls( const Json& response, RedditNsfwFilter filter )
+std::vector<std::string> ImageScraper::RedditService::GetMediaUrls( const Json& response, RedditNsfwFilter filter, std::unordered_map<std::string, std::string>& contentHashes )
 {
     RedditUtils::MediaUrlsData result = RedditUtils::GetMediaUrls( response, filter );
     m_AfterParam = result.m_AfterParam;
+    contentHashes.insert( result.m_ContentHashes.begin( ), result.m_ContentHashes.end( ) );
     return result.m_Urls;
 }

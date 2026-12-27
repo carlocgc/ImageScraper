@@ -256,7 +256,8 @@ void ImageScraper::BlueskyService::DownloadContent( const UserInputOptions& inpu
                 downloads.push_back( {
                     preparedDownload.m_SourceUrl,
                     preparedDownload.m_FileName,
-                    preparedDownload.m_Kind == BlueskyUtils::MediaKind::Video ? DownloadMethod::HlsVideo : DownloadMethod::DirectFile
+                    preparedDownload.m_Kind == BlueskyUtils::MediaKind::Video ? DownloadMethod::HlsVideo : DownloadMethod::DirectFile,
+                    preparedDownload.m_ContentHash
                     } );
             }
 

@@ -126,6 +126,23 @@ namespace ImageScraperTests
         Assert::IsTrue(  result.m_AfterParam.empty( ) );
     }
     
+    TEST_METHOD(GetMediaUrls_Collects_Preview_Ids_As_Content_Hashes)
+    {
+        const Json response = Json::parse( R"({"data":{"children":[
+            {"data":{"url":"https://i.redd.it/a.jpg?s=1","preview":{"images":[{"id":"hash-a"}]}}},
+            {"data":{"url":"https://i.imgur.com/B.gifv","preview":{"images":[{"id":"hash-b"}]}}},
+            {"data":{"url":"https://i.redd.it/c.png","preview":{"images":[]}}},
+            {"data":{"url":"https://i.redd.it/d.png","preview":null}},
+            {"data":{"url":"https://www.redgifs.com/watch/slug","preview":{"images":[{"id":"hash-e"}]}}}
+        ]}})" );
+
+        auto result = GetMediaUrls( response );
+        Assert::IsTrue(  result.m_Urls.size( ) == 5 );
+        Assert::IsTrue(  result.m_ContentHashes.size( ) == 2 );
+        Assert::IsTrue(  result.m_ContentHashes[ "https://i.redd.it/a.jpg?s=1" ] == "hash-a" );
+        Assert::IsTrue(  result.m_ContentHashes[ "https://i.imgur.com/B.gifv" ] == "b.gifv|hash-b" );
+    }
+
     TEST_METHOD(GetMediaUrls_Returns_Empty_For_Response_With_No_Children)
     {
         Json response = { { "data", { } } };

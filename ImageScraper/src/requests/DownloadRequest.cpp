@@ -142,6 +142,44 @@ ImageScraper::RequestResult ImageScraper::DownloadRequest::Perform( const Downlo
     return m_Result;
 }
 
+std::optional<uintmax_t> ImageScraper::DownloadRequest::GetRemoteFileSize( const DownloadOptions& options )
+{
+    try
+    {
+        curlpp::Cleanup cleanup{ };
+        curlpp::Easy request{ };
+
+        request.setOpt( new curlpp::options::NoBody( true ) );
+        request.setOpt( new curlpp::options::Timeout( 10 ) );
+        request.setOpt( new curlpp::options::CaInfo( options.m_CaBundle ) );
+        request.setOpt( new curlpp::options::Url( options.m_Url ) );
+        request.setOpt( new curlpp::options::UserAgent( options.m_UserAgent ) );
+        request.setOpt( new curlpp::options::FollowLocation( true ) );
+        request.perform( );
+
+        const long status = curlpp::infos::ResponseCode::get( request );
+
+        // Read directly because the bundled curlpp returns a garbage size and crashes when there is no Content-Type.
+        curl_off_t size = -1;
+        curl_easy_getinfo( request.getHandle( ), CURLINFO_CONTENT_LENGTH_DOWNLOAD_T, &size );
+        char* contentType = nullptr;
+        curl_easy_getinfo( request.getHandle( ), CURLINFO_CONTENT_TYPE, &contentType );
+        const bool isPage = contentType && StringUtils::ToLower( contentType ).rfind( "text/", 0 ) == 0;
+
+        if( status < 200 || status >= 300 || isPage || size <= 0 )
+        {
+            return std::nullopt;
+        }
+
+        return static_cast<uintmax_t>( size );
+    }
+    catch( const std::exception& ex )
+    {
+        LogDebug( "[%s] Could not get remote file size, error: %s, url: %s", __FUNCTION__, ex.what( ), options.m_Url.c_str( ) );
+        return std::nullopt;
+    }
+}
+
 size_t ImageScraper::DownloadRequest::WriteCallback( char* contents, size_t size, size_t nmemb )
 {
     const size_t realsize = size * nmemb;

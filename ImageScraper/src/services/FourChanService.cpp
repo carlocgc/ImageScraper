@@ -128,6 +128,7 @@ void ImageScraper::FourChanService::DownloadContent( const UserInputOptions& inp
             }
 
             std::vector<std::string> mediaUrls{ };
+            std::unordered_map<std::string, std::string> contentHashes{ };
 
             for( int i = 1; i <= pages; ++i )
             {
@@ -157,8 +158,9 @@ void ImageScraper::FourChanService::DownloadContent( const UserInputOptions& inp
                 SuccessLog( "[%s] Threads on page %i retrieved successfully.", __FUNCTION__, i );
 
                 json getThreadResponse = json::parse( getThreadResult.m_Response );
+                std::unordered_map<std::string, std::string> fileHashes{ };
                 std::vector<std::string> filenames{ };
-                filenames = GetFileNamesFromResponse( getThreadResponse );
+                filenames = GetFileNamesFromResponse( getThreadResponse, &fileHashes );
 
                 if( filenames.empty( ) )
                 {
@@ -169,6 +171,7 @@ void ImageScraper::FourChanService::DownloadContent( const UserInputOptions& inp
                 for( const auto& filename : filenames )
                 {
                     mediaUrls.push_back( "https://i.4cdn.org/" + options.m_FourChanBoard + "/" + filename );
+                    contentHashes[ mediaUrls.back( ) ] = fileHashes[ filename ];
                     if( static_cast<int>( mediaUrls.size( ) ) >= options.m_FourChanMaxMediaItems )
                     {
                         break;
@@ -201,7 +204,7 @@ void ImageScraper::FourChanService::DownloadContent( const UserInputOptions& inp
                 return;
             }
 
-            const std::optional<int> filesDownloaded = DownloadMediaUrls( mediaUrls, dir );
+            const std::optional<int> filesDownloaded = DownloadMediaUrls( mediaUrls, dir, contentHashes );
             if( !filesDownloaded.has_value( ) )
             {
                 if( IsCancelled( ) )
@@ -226,7 +229,7 @@ int ImageScraper::FourChanService::GetPageCountForBoard( const std::string& boar
     return FourChanUtils::GetPageCountForBoard( boardId, response );
 }
 
-std::vector<std::string> ImageScraper::FourChanService::GetFileNamesFromResponse( const Json& response )
+std::vector<std::string> ImageScraper::FourChanService::GetFileNamesFromResponse( const Json& response, std::unordered_map<std::string, std::string>* outHashes )
 {
-    return FourChanUtils::GetFileNamesFromResponse( response );
+    return FourChanUtils::GetFileNamesFromResponse( response, outHashes );
 }
