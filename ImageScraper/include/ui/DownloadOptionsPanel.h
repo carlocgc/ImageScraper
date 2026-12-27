@@ -58,6 +58,7 @@ namespace ImageScraper
         InputState m_InputState{ InputState::Free };
 
         int  m_ContentProvider{ 0 };
+        bool m_RedownloadExisting{ false };
         bool m_StartProcess{ false };
         bool m_Running{ false };
         bool m_DownloadLocationResolved{ true };

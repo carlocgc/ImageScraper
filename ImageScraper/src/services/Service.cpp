@@ -100,7 +100,7 @@ std::optional<int> ImageScraper::Service::DownloadMedia( const std::vector<Media
         const std::filesystem::path filepath = dir / download.m_FileName;
         const std::string filepathStr = ImageScraper::FilesystemUtils::PathToUtf8Generic( filepath );
 
-        if( DownloadHelpers::IsAlreadyDownloaded( filepath ) )
+        if( !m_RedownloadExisting && DownloadHelpers::IsAlreadyDownloaded( filepath ) )
         {
             LogDebug( "[%s] Already downloaded, skipping: %s", __FUNCTION__, filepathStr.c_str( ) );
             ++filesSkipped;
@@ -178,7 +178,7 @@ std::optional<int> ImageScraper::Service::DownloadMediaUrls( std::vector<std::st
         {
             // Lookups are rate limited, so leave files we already have for DownloadMedia to skip.
             const std::string expectedFileName = m_UrlResolver->GetExpectedFileName( url );
-            if( DownloadHelpers::IsAlreadyDownloaded( dir / expectedFileName ) )
+            if( !m_RedownloadExisting && DownloadHelpers::IsAlreadyDownloaded( dir / expectedFileName ) )
             {
                 downloads.push_back( { url, expectedFileName, DownloadMethod::DirectFile } );
                 continue;

@@ -51,6 +51,7 @@ namespace ImageScraper
         virtual std::string GetBrandColor( ) const { return "#888888"; }
         ContentProvider GetContentProvider( ) const { return m_ContentProvider; }
         void SetDownloadRoot( const std::filesystem::path& downloadRoot );
+        void SetRedownloadExisting( bool redownloadExisting ) { m_RedownloadExisting = redownloadExisting; }
         std::filesystem::path GetDownloadRoot( ) const { return m_OutputDir; }
 
     protected:
@@ -77,6 +78,7 @@ namespace ImageScraper
         std::string m_UserAgent{ DefaultUserAgent( ) };
         std::string m_CaBundle{ };
         std::string m_OutputDir{ };
+        bool m_RedownloadExisting{ false };
         std::shared_ptr<IServiceSink> m_Sink{ nullptr };
         std::shared_ptr<IHttpClient> m_HttpClient{ nullptr };
         std::shared_ptr<IUrlResolver> m_UrlResolver{ nullptr };
