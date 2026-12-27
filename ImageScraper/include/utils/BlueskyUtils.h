@@ -55,6 +55,7 @@ namespace ImageScraper::BlueskyUtils
         std::string m_SourceUrl{ };
         std::string m_FileName{ };
         std::string m_ActorDirectory{ };
+        std::string m_ContentHash{ };
     };
 
     inline bool IsDid( const std::string& actor )
@@ -375,6 +376,7 @@ namespace ImageScraper::BlueskyUtils
             download.m_SourceUrl = item.m_DownloadUrl;
             download.m_ActorDirectory = SanitizePathComponent( GetActorIdentifier( item, fallbackActor ), "actor" );
             download.m_FileName = BuildMediaFileName( item, mediaIndex );
+            download.m_ContentHash = item.m_Cid;
             downloads.push_back( std::move( download ) );
         }
 

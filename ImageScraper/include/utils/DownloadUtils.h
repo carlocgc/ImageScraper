@@ -3,6 +3,7 @@
 #include "log/Logger.h"
 #include "requests/RequestTypes.h"
 #include "utils/FilesystemUtils.h"
+#include "utils/StringUtils.h"
 #include "nlohmann/json.hpp"
 
 #include <string>
@@ -41,16 +42,16 @@ namespace ImageScraper::DownloadHelpers
 
     static std::string ExtractFileNameAndExtFromUrl( const std::string& url )
     {
-        // TODO Remove query params and fragments
+        const std::string path = StringUtils::StripUrlQueryAndFragment( url );
 
-        const std::size_t slashPos = url.find_last_of( "/" );
+        const std::size_t slashPos = path.find_last_of( "/" );
         if( slashPos == std::string::npos )
         {
             LogDebug( "[%s] %s did not contain a file name and ext", __FUNCTION__, url.c_str() );
             return "";
         }
 
-        const std::string filename = url.substr( slashPos + 1 );
+        const std::string filename = path.substr( slashPos + 1 );
 
         const std::size_t dotPos = filename.find_last_of( "." );
         if( dotPos == std::string::npos )
@@ -112,6 +113,12 @@ namespace ImageScraper::DownloadHelpers
 
         InfoLog( "[%s] Created download folder: %s", __FUNCTION__, dir.c_str() );
         return true;
+    }
+
+    static bool IsAlreadyDownloaded( const std::filesystem::path& filePath )
+    {
+        std::error_code ec;
+        return std::filesystem::is_regular_file( filePath, ec ) && std::filesystem::file_size( filePath, ec ) > 0 && !ec;
     }
 
     static std::filesystem::path GetProviderRoot( const std::string& filepath, const std::filesystem::path& downloadsRoot )

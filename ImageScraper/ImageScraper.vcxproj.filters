@@ -78,6 +78,9 @@
     <ClCompile Include="src\log\FileLogger.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="src\io\DownloadCache.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
     <ClCompile Include="src\io\JsonFile.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
@@ -486,6 +489,9 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="include\async\TaskManager.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="include\io\DownloadCache.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="include\io\JsonFile.h">

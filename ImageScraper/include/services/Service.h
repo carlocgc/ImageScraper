@@ -8,6 +8,7 @@
 #include <optional>
 #include <string>
 #include <memory>
+#include <unordered_map>
 #include <functional>
 #include <cstdint>
 #include <vector>
@@ -51,6 +52,7 @@ namespace ImageScraper
         virtual std::string GetBrandColor( ) const { return "#888888"; }
         ContentProvider GetContentProvider( ) const { return m_ContentProvider; }
         void SetDownloadRoot( const std::filesystem::path& downloadRoot );
+        void SetRedownloadExisting( bool redownloadExisting ) { m_RedownloadExisting = redownloadExisting; }
         std::filesystem::path GetDownloadRoot( ) const { return m_OutputDir; }
 
     protected:
@@ -65,10 +67,12 @@ namespace ImageScraper
             std::string m_SourceUrl{ };
             std::string m_FileName{ };
             DownloadMethod m_Method{ DownloadMethod::DirectFile };
+            std::string m_ContentHash{ };
+            std::string m_CacheUrl{ }; // URL the provider listed, when m_SourceUrl was resolved from it
         };
 
         std::optional<int> DownloadMedia( const std::vector<MediaDownload>& downloads, const std::filesystem::path& dir );
-        std::optional<int> DownloadMediaUrls( std::vector<std::string>& mediaUrls, const std::filesystem::path& dir );
+        std::optional<int> DownloadMediaUrls( std::vector<std::string>& mediaUrls, const std::filesystem::path& dir, const std::unordered_map<std::string, std::string>& contentHashes = { } );
         virtual bool IsCancelled( ) = 0;
 
         ContentProvider m_ContentProvider;
@@ -77,6 +81,7 @@ namespace ImageScraper
         std::string m_UserAgent{ DefaultUserAgent( ) };
         std::string m_CaBundle{ };
         std::string m_OutputDir{ };
+        bool m_RedownloadExisting{ false };
         std::shared_ptr<IServiceSink> m_Sink{ nullptr };
         std::shared_ptr<IHttpClient> m_HttpClient{ nullptr };
         std::shared_ptr<IUrlResolver> m_UrlResolver{ nullptr };

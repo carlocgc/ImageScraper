@@ -28,6 +28,6 @@ namespace ImageScraper
     private:
         void DownloadContent( const UserInputOptions& inputOptions );
         int GetPageCountForBoard( const std::string& board, const Json& response );
-        std::vector<std::string> GetFileNamesFromResponse( const Json& response );
+        std::vector<std::string> GetFileNamesFromResponse( const Json& response, std::unordered_map<std::string, std::string>* outHashes );
     };
 }

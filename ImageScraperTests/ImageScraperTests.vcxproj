@@ -192,6 +192,7 @@
     <ClCompile Include="src\tests\MastodonUtilsTests.cpp" />
     <ClCompile Include="src\tests\GifFrameAnimatorTests.cpp" />
     <ClCompile Include="src\tests\HistoryEntrySorterTests.cpp" />
+    <ClCompile Include="src\tests\DownloadCacheTests.cpp" />
     <ClCompile Include="src\tests\DownloadUtilsTests.cpp" />
     <ClCompile Include="src\tests\RedditUtilsTests.cpp" />
     <ClCompile Include="src\tests\RedgifsUtilsTests.cpp" />
@@ -211,6 +212,7 @@
     <ClCompile Include="src\tests\FilesystemUtilsTests.cpp" />
     <ClCompile Include="src\tests\AppConfigLocationTests.cpp" />
     <ClCompile Include="..\ImageScraper\src\io\JsonFile.cpp" />
+    <ClCompile Include="..\ImageScraper\src\io\DownloadCache.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="include\mocks\MockHttpClient.h" />

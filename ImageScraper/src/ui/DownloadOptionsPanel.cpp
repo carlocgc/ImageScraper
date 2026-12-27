@@ -179,6 +179,13 @@ void ImageScraper::DownloadOptionsPanel::UpdateProviderWidgets( )
         panel->Update( );
     }
 
+    // Not saved, so a forgotten tick cannot slow down every later session.
+    ImGui::Checkbox( "Re-download existing files", &m_RedownloadExisting );
+    if( ImGui::IsItemHovered( ImGuiHoveredFlags_AllowWhenDisabled ) )
+    {
+        ImGui::SetTooltip( "Download everything again and replace files with the same name.\nWhen off, files already in the download folder are skipped." );
+    }
+
     ImGui::EndDisabled( );
 }
 
@@ -319,6 +326,7 @@ bool ImageScraper::DownloadOptionsPanel::HandleUserInput( )
 
     for( const auto& svc : m_Services )
     {
+        svc->SetRedownloadExisting( m_RedownloadExisting );
         if( svc->HandleUserInput( inputOptions ) )
         {
             LogDebug( "[%s] User input handled!", __FUNCTION__ );

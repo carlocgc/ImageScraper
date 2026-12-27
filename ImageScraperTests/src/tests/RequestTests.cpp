@@ -868,6 +868,14 @@ namespace ImageScraperTests
         Assert::IsTrue(  client->m_Requests[ 3 ].m_Headers[ 0 ] == "Authorization: Bearer token-2" );
     }
 
+    TEST_METHOD(RedgifsUrlResolver_Expected_File_Name_Is_Slug_Or_Empty)
+    {
+        const RedgifsUrlResolver resolver{ nullptr, "ca-bundle.crt", "TestAgent/1.0" };
+
+        Assert::IsTrue(  resolver.GetExpectedFileName( "https://www.redgifs.com/watch/SomeSlug?x=1" ) == "someslug.mp4" );
+        Assert::IsTrue(  resolver.GetExpectedFileName( "https://www.redgifs.com/watch/" ).empty( ) );
+    }
+
     TEST_METHOD(RedgifsUrlResolver_Caches_Successful_Resolutions_By_Slug)
     {
         auto client = std::make_shared<SequencedHttpClient>( );

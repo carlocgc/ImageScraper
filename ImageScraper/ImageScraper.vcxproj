@@ -342,6 +342,7 @@ xcopy "$(ProjectDir)resources\icons" "$(TargetDir)resources\icons\" /Y /I /E</Co
     <ClCompile Include="src\imgui\imgui_impl_opengl3.cpp" />
     <ClCompile Include="src\imgui\imgui_tables.cpp" />
     <ClCompile Include="src\imgui\imgui_widgets.cpp" />
+    <ClCompile Include="src\io\DownloadCache.cpp" />
     <ClCompile Include="src\io\JsonFile.cpp" />
     <ClCompile Include="src\log\FileLogger.cpp" />
     <ClCompile Include="src\log\FrontEndLogger.cpp" />
@@ -489,6 +490,7 @@ xcopy "$(ProjectDir)resources\icons" "$(TargetDir)resources\icons\" /Y /I /E</Co
     <ClInclude Include="include\imgui\imstb_rectpack.h" />
     <ClInclude Include="include\imgui\imstb_textedit.h" />
     <ClInclude Include="include\imgui\imstb_truetype.h" />
+    <ClInclude Include="include\io\DownloadCache.h" />
     <ClInclude Include="include\io\JsonFile.h" />
     <ClInclude Include="include\log\ConsoleLogger.h" />
     <ClInclude Include="include\log\DevLogger.h" />

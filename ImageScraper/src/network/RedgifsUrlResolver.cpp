@@ -20,6 +20,13 @@ bool ImageScraper::RedgifsUrlResolver::CanHandle( const std::string& url ) const
     return RedgifsUtils::IsRedgifsUrl( url );
 }
 
+std::string ImageScraper::RedgifsUrlResolver::GetExpectedFileName( const std::string& url ) const
+{
+    // The CDN name is the slug in mixed case, which Windows paths match case-insensitively.
+    const std::string slug = RedgifsUtils::ExtractSlug( url );
+    return slug.empty( ) ? std::string{ } : slug + ".mp4";
+}
+
 std::optional<std::string> ImageScraper::RedgifsUrlResolver::Resolve( const std::string& url )
 {
     std::lock_guard<std::mutex> lock{ m_Mutex };

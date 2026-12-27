@@ -5,10 +5,12 @@
 #include "nlohmann/json.hpp"
 #include "utils/StringUtils.h"
 
+#include <algorithm>
 #include <cctype>
 #include <string>
 #include <vector>
 #include <optional>
+#include <unordered_map>
 
 namespace ImageScraper::RedditUtils
 {
@@ -34,6 +36,7 @@ namespace ImageScraper::RedditUtils
     struct MediaUrlsData
     {
         std::vector<std::string> m_Urls{ };
+        std::unordered_map<std::string, std::string> m_ContentHashes{ }; // keyed by URL
         std::string m_AfterParam{ };
     };
 
@@ -186,6 +189,33 @@ namespace ImageScraper::RedditUtils
         }
     }
 
+    // Reddit's preview ID is a hash of the image the preview was made from. For
+    // still images that is the media itself. For anything else it may only be a
+    // thumbnail, which different videos can share, so the file name is added.
+    inline std::string GetContentHash( const Json& postData, const std::string& url )
+    {
+        if( !postData.contains( "preview" ) || !postData[ "preview" ].contains( "images" ) )
+        {
+            return { };
+        }
+
+        const Json& images = postData[ "preview" ][ "images" ];
+        if( !images.is_array( ) || images.empty( ) || !images[ 0 ].contains( "id" ) || !images[ 0 ][ "id" ].is_string( ) )
+        {
+            return { };
+        }
+
+        const std::string id = images[ 0 ][ "id" ].get<std::string>( );
+        const std::string path = StringUtils::ToLower( StringUtils::StripUrlQueryAndFragment( url ) );
+        const std::string ext = path.substr( ( std::min )( path.find_last_of( '.' ), path.size( ) ) );
+        if( id.empty( ) || ext == ".jpg" || ext == ".jpeg" || ext == ".png" || ext == ".webp" )
+        {
+            return id;
+        }
+
+        return path.substr( path.find_last_of( '/' ) + 1 ) + "|" + id;
+    }
+
     inline MediaUrlsData GetMediaUrls( const Json& response, RedditNsfwFilter filter = RedditNsfwFilter::AllPosts )
     {
         MediaUrlsData result;
@@ -246,6 +276,11 @@ namespace ImageScraper::RedditUtils
                     if( url.find( ext ) != std::string::npos )
                     {
                         result.m_Urls.push_back( url );
+                        const std::string contentHash = GetContentHash( postData, url );
+                        if( !contentHash.empty( ) )
+                        {
+                            result.m_ContentHashes.emplace( url, contentHash );
+                        }
                         added = true;
                         break;
                     }

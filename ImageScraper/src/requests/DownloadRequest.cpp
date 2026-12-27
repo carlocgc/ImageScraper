@@ -72,15 +72,11 @@ ImageScraper::RequestResult ImageScraper::DownloadRequest::Perform( const Downlo
         // were the requested media. Reject responses that aren't a real 2xx
         // file payload so callers don't end up with HTML/JSON error stubs.
         const long status = curlpp::infos::ResponseCode::get( request );
-        std::string contentType{ };
-        try
-        {
-            contentType = curlpp::infos::ContentType::get( request );
-        }
-        catch( const curlpp::RuntimeError& )
-        {
-            // Some responses don't expose a Content-Type; treat as empty.
-        }
+
+        // Null when the response has no Content-Type, which curlpp's own getter crashes on.
+        char* rawContentType = nullptr;
+        curl_easy_getinfo( request.getHandle( ), CURLINFO_CONTENT_TYPE, &rawContentType );
+        const std::string contentType = rawContentType ? rawContentType : "";
 
         const std::string contentTypeLower = StringUtils::ToLower( contentType );
 
@@ -132,11 +128,56 @@ ImageScraper::RequestResult ImageScraper::DownloadRequest::Perform( const Downlo
     if( m_OutputFile.is_open( ) )
     {
         m_OutputFile.close( );
+        if( m_OutputFile.fail( ) )
+        {
+            CleanupPartialOutputFile( );
+            m_Result.SetError( ResponseErrorCode::InternalServerError );
+            LogError( "[%s] DownloadRequest failed while closing file: %s", __FUNCTION__, ImageScraper::FilesystemUtils::PathToUtf8( m_OutputFilePath ).c_str( ) );
+            return m_Result;
+        }
     }
 
     LogDebug( "[%s] DownloadRequest complete!", __FUNCTION__ );
     m_Result.m_Success = true;
     return m_Result;
+}
+
+std::optional<uintmax_t> ImageScraper::DownloadRequest::GetRemoteFileSize( const DownloadOptions& options )
+{
+    try
+    {
+        curlpp::Cleanup cleanup{ };
+        curlpp::Easy request{ };
+
+        request.setOpt( new curlpp::options::NoBody( true ) );
+        request.setOpt( new curlpp::options::Timeout( 10 ) );
+        request.setOpt( new curlpp::options::CaInfo( options.m_CaBundle ) );
+        request.setOpt( new curlpp::options::Url( options.m_Url ) );
+        request.setOpt( new curlpp::options::UserAgent( options.m_UserAgent ) );
+        request.setOpt( new curlpp::options::FollowLocation( true ) );
+        request.perform( );
+
+        const long status = curlpp::infos::ResponseCode::get( request );
+
+        // Read directly because the bundled curlpp returns a garbage size and crashes when there is no Content-Type.
+        curl_off_t size = -1;
+        curl_easy_getinfo( request.getHandle( ), CURLINFO_CONTENT_LENGTH_DOWNLOAD_T, &size );
+        char* contentType = nullptr;
+        curl_easy_getinfo( request.getHandle( ), CURLINFO_CONTENT_TYPE, &contentType );
+        const bool isPage = contentType && StringUtils::ToLower( contentType ).rfind( "text/", 0 ) == 0;
+
+        if( status < 200 || status >= 300 || isPage || size <= 0 )
+        {
+            return std::nullopt;
+        }
+
+        return static_cast<uintmax_t>( size );
+    }
+    catch( const std::exception& ex )
+    {
+        LogDebug( "[%s] Could not get remote file size, error: %s, url: %s", __FUNCTION__, ex.what( ), options.m_Url.c_str( ) );
+        return std::nullopt;
+    }
 }
 
 size_t ImageScraper::DownloadRequest::WriteCallback( char* contents, size_t size, size_t nmemb )

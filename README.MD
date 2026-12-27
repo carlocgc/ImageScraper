@@ -21,6 +21,7 @@ ImageScraper is a native C++17 desktop application built with Dear ImGui, GLFW, 
 ## Highlights
 
 - Download images, GIFs, galleries, and videos from supported providers
+- Rescrape quickly: files already in the download folder are skipped, matched by the provider's content hash where it has one and by name and size otherwise, unless **Re-download existing files** is ticked
 - Preview media inside the app, including animated GIF playback and FFmpeg-backed video playback
 - Track download progress and keep a searchable local download history with hover thumbnails
 - Sign in to Reddit and Tumblr through a shared OAuth2 flow, while still supporting anonymous modes where available
@@ -80,7 +81,7 @@ Swap `Debug` for `Release` or `/t:ImageScraper` for `/t:ImageScraperTests` as ne
 
 Credentials are entered through the in-app **Credentials** panel. User credentials are stored in `config.json` next to the executable, so normal use does not require manual JSON editing.
 
-App state (the download location, OAuth refresh tokens, and similar settings the app manages itself) is stored separately in `%LOCALAPPDATA%\ImageScraper\config.json`. Older versions kept this file in `%TEMP%\ImageScraper\`, where Windows could clear it; on first launch the app copies an existing temp copy to the new location.
+App state (the download location, OAuth refresh tokens, and similar settings the app manages itself) is stored separately in `%LOCALAPPDATA%\ImageScraper\config.json`. Older versions kept this file in `%TEMP%\ImageScraper\`, where Windows could clear it; on first launch the app copies an existing temp copy to the new location. Records of what has been downloaded are kept next to it in `download-cache\`, and are safe to delete.
 
 ### Provider setup
 
