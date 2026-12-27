@@ -72,15 +72,11 @@ ImageScraper::RequestResult ImageScraper::DownloadRequest::Perform( const Downlo
         // were the requested media. Reject responses that aren't a real 2xx
         // file payload so callers don't end up with HTML/JSON error stubs.
         const long status = curlpp::infos::ResponseCode::get( request );
-        std::string contentType{ };
-        try
-        {
-            contentType = curlpp::infos::ContentType::get( request );
-        }
-        catch( const curlpp::RuntimeError& )
-        {
-            // Some responses don't expose a Content-Type; treat as empty.
-        }
+
+        // Null when the response has no Content-Type, which curlpp's own getter crashes on.
+        char* rawContentType = nullptr;
+        curl_easy_getinfo( request.getHandle( ), CURLINFO_CONTENT_TYPE, &rawContentType );
+        const std::string contentType = rawContentType ? rawContentType : "";
 
         const std::string contentTypeLower = StringUtils::ToLower( contentType );
 
