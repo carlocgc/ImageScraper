@@ -48,6 +48,14 @@ namespace ImageScraperTests
         Assert::IsTrue(  ExtractFileNameAndExtFromUrl( "https://i.redd.it/path/to/image.png" ) == "image.png" );
     }
     
+    TEST_METHOD(ExtractFileNameAndExtFromUrl_Ignores_Query_And_Fragment)
+    {
+        Assert::IsTrue(  ExtractFileNameAndExtFromUrl( "https://preview.redd.it/x.jpg?width=640&s=abc" ) == "x.jpg" );
+        Assert::IsTrue(  ExtractFileNameAndExtFromUrl( "https://example.com/x.jpg#top" ) == "x.jpg" );
+        Assert::IsTrue(  ExtractFileNameAndExtFromUrl( "https://example.com/x.jpg?src=https://other.com/y.png" ) == "x.jpg" );
+        Assert::IsTrue(  ExtractFileNameAndExtFromUrl( "https://example.com/page?file=y.png" ) == "" );
+    }
+
     TEST_METHOD(ExtractFileNameAndExtFromUrl_Returns_Empty_When_No_Slash_Found)
     {
         Assert::IsTrue(  ExtractFileNameAndExtFromUrl( "nodomain" ) == "" );
