@@ -80,7 +80,8 @@ std::optional<int> ImageScraper::Service::DownloadMedia( const std::vector<Media
 
     InfoLog( "[%s] Started downloading %s content, urls: %i", __FUNCTION__, providerName.c_str( ), static_cast<int>( downloads.size( ) ) );
 
-    DownloadCache cache{ dir };
+    const std::filesystem::path appDataDir = FilesystemUtils::PathFromUtf8( m_AppConfig->GetFilePath( ) ).parent_path( );
+    DownloadCache cache{ appDataDir / "download-cache", dir };
     int filesDownloaded = 0;
     int filesSkipped = 0;
     const int totalDownloads = static_cast<int>( downloads.size( ) );

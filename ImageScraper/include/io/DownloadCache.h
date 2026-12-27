@@ -15,7 +15,10 @@ namespace ImageScraper
     class DownloadCache
     {
     public:
-        explicit DownloadCache( const std::filesystem::path& dir );
+        DownloadCache( const std::filesystem::path& cacheDir, const std::filesystem::path& downloadDir );
+
+        // Each download folder has its own file in cacheDir, named after a hash of the folder's path.
+        static std::filesystem::path GetCacheFilePath( const std::filesystem::path& cacheDir, const std::filesystem::path& downloadDir );
 
         // Name the media has, or should get, in this folder. Differs from fileName
         // when the hash is already stored, or when other media owns that name.

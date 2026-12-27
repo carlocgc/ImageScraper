@@ -14,7 +14,8 @@ Which provider APIs identify media by content, and how `DownloadCache` uses it t
 
 ## How the cache works
 
-- Each download folder has a `.imagescraper-cache.json`, mapping file name to provider hash and source URL. It moves and is deleted with the folder.
+- Each download folder has a file in `%LOCALAPPDATA%\ImageScraper\download-cache\`, mapping file name to provider hash and source URL. It is named after a hash of the folder's path, and nothing is written to the download folder.
+- Moving a download folder, or opening it from another PC, starts a new cache. Its files are then matched by name and size once, as below.
 - Hashes are only compared with hashes stored from an earlier run, never with file contents. A CDN re-encoding a file would otherwise cause a download on every run.
 - Same hash as a stored file that still exists: skipped, even under another name or URL. If the file was deleted, it is downloaded again.
 - Same name but a different hash and URL: different media, so it is saved as `name_<hash suffix>.ext`.
@@ -22,7 +23,7 @@ Which provider APIs identify media by content, and how `DownloadCache` uses it t
 - A file with a matching name but no record, such as one saved by an older version, has its size compared with the server's using one HEAD request. If it matches, it is recorded and not checked again. If it differs, it is downloaded again and replaced. If the server gives no size, the name decides.
 - HLS videos have no single file size, and Redgifs links on Reddit are skipped before the media URL is known, so both rely on the name when there is no record.
 - Reddit videos and GIFs combine the hash with the file name, because different videos can share a thumbnail.
-- Deleting the cache file is safe. Files are matched by name and size again on the next run.
+- Deleting the `download-cache` folder is safe. Files are matched by name and size again on the next run.
 
 ## Bundled curlpp getters
 

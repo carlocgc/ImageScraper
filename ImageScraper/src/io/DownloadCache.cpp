@@ -5,9 +5,17 @@
 
 #include <algorithm>
 #include <cctype>
+#include <functional>
 
-ImageScraper::DownloadCache::DownloadCache( const std::filesystem::path& dir )
-    : m_File{ FilesystemUtils::PathToUtf8( dir / ".imagescraper-cache.json" ) }
+std::filesystem::path ImageScraper::DownloadCache::GetCacheFilePath( const std::filesystem::path& cacheDir, const std::filesystem::path& downloadDir )
+{
+    // A different hash after a compiler change only means that sizes are checked once more.
+    const std::string folder = StringUtils::ToLower( FilesystemUtils::PathToUtf8Generic( downloadDir.lexically_normal( ) ) );
+    return cacheDir / ( std::to_string( std::hash<std::string>{ }( folder ) ) + ".json" );
+}
+
+ImageScraper::DownloadCache::DownloadCache( const std::filesystem::path& cacheDir, const std::filesystem::path& downloadDir )
+    : m_File{ FilesystemUtils::PathToUtf8( GetCacheFilePath( cacheDir, downloadDir ) ) }
 {
     try
     {
