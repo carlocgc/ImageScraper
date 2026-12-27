@@ -71,6 +71,20 @@ namespace ImageScraperTests
             Assert::IsFalse( second.IsKnown( "", "https://a.com/c.jpg", "c.jpg" ) );
         }
 
+        TEST_METHOD( HasChanged_Is_True_Until_The_New_Hash_For_A_Url_Is_Recorded )
+        {
+            DownloadCache cache{ m_Dir, m_DownloadDir };
+            cache.Record( "hash-old", "https://a.com/a.jpg", "a.jpg" );
+            Assert::IsFalse( cache.HasChanged( "hash-old", "https://a.com/a.jpg", "a.jpg" ) );
+            Assert::IsFalse( cache.HasChanged( "", "https://a.com/a.jpg", "a.jpg" ) );
+            Assert::IsTrue( cache.HasChanged( "hash-new", "https://a.com/a.jpg", "a.jpg" ) );
+
+            cache.Record( "hash-new", "https://a.com/a.jpg", "a.jpg" );
+            Assert::IsFalse( cache.HasChanged( "hash-new", "https://a.com/a.jpg", "a.jpg" ) );
+            // The replaced media is no longer on disk, so a repost of it is a new file.
+            Assert::IsTrue( cache.ResolveFileName( "hash-old", "https://b.com/b.jpg", "b.jpg" ) == "b.jpg" );
+        }
+
         TEST_METHOD( Each_Download_Folder_Has_Its_Own_Records )
         {
             DownloadCache pics{ m_Dir, m_DownloadDir };

@@ -25,6 +25,8 @@ namespace ImageScraper
         std::string ResolveFileName( const std::string& hash, const std::string& url, const std::string& fileName ) const;
         // True if this file is recorded as this media, so it needs no further check.
         bool IsKnown( const std::string& hash, const std::string& url, const std::string& fileName ) const;
+        // True if the provider now reports a different hash for the URL this file came from.
+        bool HasChanged( const std::string& hash, const std::string& url, const std::string& fileName ) const;
         void Record( const std::string& hash, const std::string& url, const std::string& fileName );
         void Save( );
 

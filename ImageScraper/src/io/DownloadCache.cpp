@@ -50,7 +50,7 @@ std::string ImageScraper::DownloadCache::ResolveFileName( const std::string& has
         return known->second;
     }
 
-    // Same URL means same media even if the provider regenerated its hash.
+    // New media at the same URL replaces the old file, so it keeps the name.
     const auto owner = m_EntryByLowerName.find( StringUtils::ToLower( fileName ) );
     if( owner == m_EntryByLowerName.end( ) || owner->second.m_Url == StringUtils::StripUrlQueryAndFragment( url ) )
     {
@@ -74,9 +74,17 @@ bool ImageScraper::DownloadCache::IsKnown( const std::string& hash, const std::s
         && ( entry->second.m_Url == StringUtils::StripUrlQueryAndFragment( url ) || ( !hash.empty( ) && entry->second.m_Hash == hash ) );
 }
 
+bool ImageScraper::DownloadCache::HasChanged( const std::string& hash, const std::string& url, const std::string& fileName ) const
+{
+    const auto entry = m_EntryByLowerName.find( StringUtils::ToLower( fileName ) );
+    return entry != m_EntryByLowerName.end( )
+        && entry->second.m_Url == StringUtils::StripUrlQueryAndFragment( url )
+        && !hash.empty( ) && !entry->second.m_Hash.empty( ) && entry->second.m_Hash != hash;
+}
+
 void ImageScraper::DownloadCache::Record( const std::string& hash, const std::string& url, const std::string& fileName )
 {
-    if( IsKnown( hash, url, fileName ) )
+    if( IsKnown( hash, url, fileName ) && !HasChanged( hash, url, fileName ) )
     {
         return;
     }
@@ -106,10 +114,12 @@ void ImageScraper::DownloadCache::Save( )
 
 void ImageScraper::DownloadCache::Store( const std::string& hash, const std::string& url, const std::string& fileName )
 {
+    Entry& entry = m_EntryByLowerName[ StringUtils::ToLower( fileName ) ];
+    m_NameByHash.erase( entry.m_Hash ); // The media this file held before is gone.
+    entry = { hash, url };
+
     if( !hash.empty( ) )
     {
         m_NameByHash[ hash ] = fileName;
     }
-
-    m_EntryByLowerName[ StringUtils::ToLower( fileName ) ] = { hash, url };
 }

@@ -111,7 +111,9 @@ std::optional<int> ImageScraper::Service::DownloadMedia( const std::vector<Media
         downloadOptions.m_Url = download.m_SourceUrl;
         downloadOptions.m_UserAgent = m_UserAgent;
 
-        bool alreadyDownloaded = !m_RedownloadExisting && DownloadHelpers::IsAlreadyDownloaded( filepath );
+        bool alreadyDownloaded = !m_RedownloadExisting
+            && DownloadHelpers::IsAlreadyDownloaded( filepath )
+            && !cache.HasChanged( download.m_ContentHash, cacheUrl, fileName );
         if( alreadyDownloaded && download.m_Method == DownloadMethod::DirectFile && !cache.IsKnown( download.m_ContentHash, cacheUrl, fileName ) )
         {
             // Files saved by older versions have no record, so compare sizes once. The name decides if there is no size.
