@@ -24,6 +24,7 @@ namespace ImageScraper
                             std::string userAgent );
 
         bool CanHandle( const std::string& url ) const override;
+        std::string GetExpectedFileName( const std::string& url ) const override;
         std::optional<std::string> Resolve( const std::string& url ) override;
 
     private:

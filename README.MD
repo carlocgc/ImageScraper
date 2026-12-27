@@ -21,6 +21,7 @@ ImageScraper is a native C++17 desktop application built with Dear ImGui, GLFW, 
 ## Highlights
 
 - Download images, GIFs, galleries, and videos from supported providers
+- Rescrape quickly: files already in the download folder are skipped by name, unless **Re-download existing files** is ticked
 - Preview media inside the app, including animated GIF playback and FFmpeg-backed video playback
 - Track download progress and keep a searchable local download history with hover thumbnails
 - Sign in to Reddit and Tumblr through a shared OAuth2 flow, while still supporting anonymous modes where available

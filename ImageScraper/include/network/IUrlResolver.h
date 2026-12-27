@@ -20,6 +20,11 @@ namespace ImageScraper
         // to decide whether to dispatch to Resolve.
         virtual bool CanHandle( const std::string& url ) const = 0;
 
+        // File name Resolve is expected to lead to, or empty if unknown. Must
+        // not perform I/O. Lets the base service skip the lookup for files it
+        // already has.
+        virtual std::string GetExpectedFileName( const std::string& url ) const = 0;
+
         // Translate the given URL to a directly downloadable one. Returns
         // std::nullopt on any failure (auth, lookup, parse). The base
         // service will skip URLs that fail to resolve.

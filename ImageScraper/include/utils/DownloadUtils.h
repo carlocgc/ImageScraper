@@ -114,6 +114,13 @@ namespace ImageScraper::DownloadHelpers
         return true;
     }
 
+    // shortcut: matches on file name only, compare a provider hash or size if names stop being unique per media item.
+    static bool IsAlreadyDownloaded( const std::filesystem::path& filePath )
+    {
+        std::error_code ec;
+        return std::filesystem::is_regular_file( filePath, ec ) && std::filesystem::file_size( filePath, ec ) > 0 && !ec;
+    }
+
     static std::filesystem::path GetProviderRoot( const std::string& filepath, const std::filesystem::path& downloadsRoot )
     {
         if( !downloadsRoot.empty( ) )

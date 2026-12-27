@@ -132,6 +132,13 @@ ImageScraper::RequestResult ImageScraper::DownloadRequest::Perform( const Downlo
     if( m_OutputFile.is_open( ) )
     {
         m_OutputFile.close( );
+        if( m_OutputFile.fail( ) )
+        {
+            CleanupPartialOutputFile( );
+            m_Result.SetError( ResponseErrorCode::InternalServerError );
+            LogError( "[%s] DownloadRequest failed while closing file: %s", __FUNCTION__, ImageScraper::FilesystemUtils::PathToUtf8( m_OutputFilePath ).c_str( ) );
+            return m_Result;
+        }
     }
 
     LogDebug( "[%s] DownloadRequest complete!", __FUNCTION__ );

@@ -80,6 +80,7 @@ std::optional<int> ImageScraper::Service::DownloadMedia( const std::vector<Media
     InfoLog( "[%s] Started downloading %s content, urls: %i", __FUNCTION__, providerName.c_str( ), static_cast<int>( downloads.size( ) ) );
 
     int filesDownloaded = 0;
+    int filesSkipped = 0;
     const int totalDownloads = static_cast<int>( downloads.size( ) );
 
     for( const MediaDownload& download : downloads )
@@ -90,16 +91,35 @@ std::optional<int> ImageScraper::Service::DownloadMedia( const std::vector<Media
             return std::nullopt;
         }
 
-        std::this_thread::sleep_for( std::chrono::seconds{ 1 } );
+        if( download.m_FileName.empty( ) )
+        {
+            LogError( "[%s] No file name for url, skipping: %s", __FUNCTION__, download.m_SourceUrl.c_str( ) );
+            continue;
+        }
 
         const std::filesystem::path filepath = dir / download.m_FileName;
         const std::string filepathStr = ImageScraper::FilesystemUtils::PathToUtf8Generic( filepath );
+
+        if( !m_RedownloadExisting && DownloadHelpers::IsAlreadyDownloaded( filepath ) )
+        {
+            LogDebug( "[%s] Already downloaded, skipping: %s", __FUNCTION__, filepathStr.c_str( ) );
+            ++filesSkipped;
+            m_Sink->OnTotalDownloadProgress( filesDownloaded + filesSkipped, totalDownloads );
+            continue;
+        }
+
+        std::this_thread::sleep_for( std::chrono::seconds{ 1 } );
+
+        // Only a complete file gets the final name, or a crash mid-download would be skipped forever.
+        // The extension stays last because FFmpeg picks the container from it.
+        std::filesystem::path partialPath = filepath;
+        partialPath.replace_extension( L".part" + filepath.extension( ).wstring( ) );
 
         DownloadOptions downloadOptions{ };
         downloadOptions.m_CaBundle = m_CaBundle;
         downloadOptions.m_Url = download.m_SourceUrl;
         downloadOptions.m_UserAgent = m_UserAgent;
-        downloadOptions.m_OutputFilePath = filepath;
+        downloadOptions.m_OutputFilePath = partialPath;
 
         RequestResult result{ };
         if( download.m_Method == DownloadMethod::HlsVideo )
@@ -122,14 +142,25 @@ std::optional<int> ImageScraper::Service::DownloadMedia( const std::vector<Media
             continue;
         }
 
+        std::error_code ec;
+        std::filesystem::rename( partialPath, filepath, ec );
+        if( ec )
+        {
+            LogError( "[%s] Could not save download: %s, error: %s", __FUNCTION__, filepathStr.c_str( ), ec.message( ).c_str( ) );
+            std::filesystem::remove( partialPath, ec );
+            continue;
+        }
+
         m_Sink->OnFileDownloaded( filepathStr, download.m_SourceUrl );
 
         ++filesDownloaded;
 
-        m_Sink->OnTotalDownloadProgress( filesDownloaded, totalDownloads );
+        m_Sink->OnTotalDownloadProgress( filesDownloaded + filesSkipped, totalDownloads );
 
-        SuccessLog( "[%s] (%i/%i) Download complete: %s", __FUNCTION__, filesDownloaded, totalDownloads, filepathStr.c_str( ) );
+        SuccessLog( "[%s] (%i/%i) Download complete: %s", __FUNCTION__, filesDownloaded + filesSkipped, totalDownloads, filepathStr.c_str( ) );
     }
+
+    InfoLog( "[%s] %s downloads finished, new: %i, already downloaded: %i", __FUNCTION__, providerName.c_str( ), filesDownloaded, filesSkipped );
 
     return filesDownloaded;
 }
@@ -145,6 +176,14 @@ std::optional<int> ImageScraper::Service::DownloadMediaUrls( std::vector<std::st
     {
         if( m_UrlResolver && m_UrlResolver->CanHandle( url ) )
         {
+            // Lookups are rate limited, so leave files we already have for DownloadMedia to skip.
+            const std::string expectedFileName = m_UrlResolver->GetExpectedFileName( url );
+            if( !m_RedownloadExisting && DownloadHelpers::IsAlreadyDownloaded( dir / expectedFileName ) )
+            {
+                downloads.push_back( { url, expectedFileName, DownloadMethod::DirectFile } );
+                continue;
+            }
+
             const std::optional<std::string> resolved = m_UrlResolver->Resolve( url );
             if( !resolved )
             {
