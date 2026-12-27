@@ -8,6 +8,7 @@
 #include <optional>
 #include <string>
 #include <memory>
+#include <unordered_map>
 #include <functional>
 #include <cstdint>
 #include <vector>
@@ -66,10 +67,12 @@ namespace ImageScraper
             std::string m_SourceUrl{ };
             std::string m_FileName{ };
             DownloadMethod m_Method{ DownloadMethod::DirectFile };
+            std::string m_ContentHash{ };
+            std::string m_CacheUrl{ }; // URL the provider listed, when m_SourceUrl was resolved from it
         };
 
         std::optional<int> DownloadMedia( const std::vector<MediaDownload>& downloads, const std::filesystem::path& dir );
-        std::optional<int> DownloadMediaUrls( std::vector<std::string>& mediaUrls, const std::filesystem::path& dir );
+        std::optional<int> DownloadMediaUrls( std::vector<std::string>& mediaUrls, const std::filesystem::path& dir, const std::unordered_map<std::string, std::string>& contentHashes = { } );
         virtual bool IsCancelled( ) = 0;
 
         ContentProvider m_ContentProvider;

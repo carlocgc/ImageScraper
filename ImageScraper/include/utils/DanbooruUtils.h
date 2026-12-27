@@ -35,6 +35,7 @@ namespace ImageScraper::DanbooruUtils
         std::string m_PostId{ };
         std::string m_SourceUrl{ };
         std::string m_FileName{ };
+        std::string m_ContentHash{ };
     };
 
     inline bool IsAsciiDigitString( const std::string& value )
@@ -245,7 +246,8 @@ namespace ImageScraper::DanbooruUtils
             return std::nullopt;
         }
 
-        return PreparedDownload{ postId, sourceUrl, fileName };
+        const std::string md5 = post.contains( "md5" ) && post[ "md5" ].is_string( ) ? post[ "md5" ].get<std::string>( ) : std::string{ };
+        return PreparedDownload{ postId, sourceUrl, fileName, md5 };
     }
 
     inline void AppendDownloadablePosts( const Json& response,

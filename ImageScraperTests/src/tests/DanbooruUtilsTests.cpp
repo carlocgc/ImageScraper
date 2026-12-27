@@ -61,7 +61,8 @@ namespace ImageScraperTests
         Json post = {
             { "id", 11661839 },
             { "file_url", "https://cdn.donmai.us/original/file.jpg" },
-            { "file_ext", "jpg" }
+            { "file_ext", "jpg" },
+            { "md5", "0123456789abcdef" }
         };
 
         const auto download = PreparedDownloadFromPost( post );
@@ -69,6 +70,7 @@ namespace ImageScraperTests
         Assert::IsTrue( download.has_value( ) );
         Assert::IsTrue( download->m_PostId == "11661839" );
         Assert::IsTrue( download->m_FileName == "11661839.jpg" );
+        Assert::IsTrue( download->m_ContentHash == "0123456789abcdef" );
         Assert::IsTrue( download->m_SourceUrl == "https://cdn.donmai.us/original/file.jpg" );
     }
 

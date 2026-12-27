@@ -4,6 +4,7 @@
 #include "nlohmann/json.hpp"
 
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 namespace ImageScraper::FourChanUtils
@@ -43,7 +44,8 @@ namespace ImageScraper::FourChanUtils
         return pages;
     }
 
-    inline std::vector<std::string> GetFileNamesFromResponse( const Json& response )
+    // outHashes, when given, receives each file's MD5 keyed by file name.
+    inline std::vector<std::string> GetFileNamesFromResponse( const Json& response, std::unordered_map<std::string, std::string>* outHashes = nullptr )
     {
         std::vector<std::string> filenames{ };
 
@@ -72,6 +74,10 @@ namespace ImageScraper::FourChanUtils
                     const std::string ext = post[ "ext" ].get<std::string>( );
 
                     filenames.push_back( std::to_string( time ) + ext );
+                    if( outHashes && post.contains( "md5" ) && post[ "md5" ].is_string( ) )
+                    {
+                        ( *outHashes )[ filenames.back( ) ] = post[ "md5" ].get<std::string>( );
+                    }
                 }
             }
         }

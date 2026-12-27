@@ -230,7 +230,7 @@ void ImageScraper::DanbooruService::DownloadContent( const UserInputOptions& inp
             downloads.reserve( preparedDownloads.size( ) );
             for( const DanbooruUtils::PreparedDownload& preparedDownload : preparedDownloads )
             {
-                downloads.push_back( { preparedDownload.m_SourceUrl, preparedDownload.m_FileName, DownloadMethod::DirectFile } );
+                downloads.push_back( { preparedDownload.m_SourceUrl, preparedDownload.m_FileName, DownloadMethod::DirectFile, preparedDownload.m_ContentHash } );
             }
 
             const std::optional<int> filesDownloaded = DownloadMedia( downloads, dir );

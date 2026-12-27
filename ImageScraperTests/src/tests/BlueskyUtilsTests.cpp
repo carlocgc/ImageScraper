@@ -316,6 +316,8 @@ namespace ImageScraperTests
             }
         };
     
+        Assert::IsTrue(  PrepareMediaDownloads( mediaItems, 10, "fallback" )[ 1 ].m_ContentHash == "cid-2" );
+
         const std::vector<ImageDownload> downloads = PrepareImageDownloads( mediaItems, 10, "fallback" );
         Assert::IsTrue(  downloads.size( ) == 2 );
         Assert::IsTrue(  downloads[ 0 ].m_ActorDirectory == "alice.bsky.social" );

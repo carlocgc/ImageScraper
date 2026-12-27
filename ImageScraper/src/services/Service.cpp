@@ -1,4 +1,5 @@
 #include "services/Service.h"
+#include "io/DownloadCache.h"
 #include "utils/FilesystemUtils.h"
 #include "requests/DownloadRequest.h"
 #include "requests/VideoDownloadRequest.h"
@@ -79,6 +80,7 @@ std::optional<int> ImageScraper::Service::DownloadMedia( const std::vector<Media
 
     InfoLog( "[%s] Started downloading %s content, urls: %i", __FUNCTION__, providerName.c_str( ), static_cast<int>( downloads.size( ) ) );
 
+    DownloadCache cache{ dir };
     int filesDownloaded = 0;
     int filesSkipped = 0;
     const int totalDownloads = static_cast<int>( downloads.size( ) );
@@ -88,6 +90,7 @@ std::optional<int> ImageScraper::Service::DownloadMedia( const std::vector<Media
         if( IsCancelled( ) )
         {
             InfoLog( "[%s] User cancelled %s download operation!", __FUNCTION__, providerName.c_str( ) );
+            cache.Save( );
             return std::nullopt;
         }
 
@@ -97,12 +100,29 @@ std::optional<int> ImageScraper::Service::DownloadMedia( const std::vector<Media
             continue;
         }
 
-        const std::filesystem::path filepath = dir / download.m_FileName;
+        const std::string& cacheUrl = download.m_CacheUrl.empty( ) ? download.m_SourceUrl : download.m_CacheUrl;
+        const std::string fileName = cache.ResolveFileName( download.m_ContentHash, cacheUrl, download.m_FileName );
+        const std::filesystem::path filepath = dir / fileName;
         const std::string filepathStr = ImageScraper::FilesystemUtils::PathToUtf8Generic( filepath );
 
-        if( !m_RedownloadExisting && DownloadHelpers::IsAlreadyDownloaded( filepath ) )
+        DownloadOptions downloadOptions{ };
+        downloadOptions.m_CaBundle = m_CaBundle;
+        downloadOptions.m_Url = download.m_SourceUrl;
+        downloadOptions.m_UserAgent = m_UserAgent;
+
+        bool alreadyDownloaded = !m_RedownloadExisting && DownloadHelpers::IsAlreadyDownloaded( filepath );
+        if( alreadyDownloaded && download.m_Method == DownloadMethod::DirectFile && !cache.IsKnown( download.m_ContentHash, cacheUrl, fileName ) )
+        {
+            // Files saved by older versions have no record, so compare sizes once. The name decides if there is no size.
+            std::error_code sizeError;
+            const std::optional<uintmax_t> remoteSize = DownloadRequest::GetRemoteFileSize( downloadOptions );
+            alreadyDownloaded = !remoteSize || *remoteSize == std::filesystem::file_size( filepath, sizeError );
+        }
+
+        if( alreadyDownloaded )
         {
             LogDebug( "[%s] Already downloaded, skipping: %s", __FUNCTION__, filepathStr.c_str( ) );
+            cache.Record( download.m_ContentHash, cacheUrl, fileName );
             ++filesSkipped;
             m_Sink->OnTotalDownloadProgress( filesDownloaded + filesSkipped, totalDownloads );
             continue;
@@ -115,10 +135,6 @@ std::optional<int> ImageScraper::Service::DownloadMedia( const std::vector<Media
         std::filesystem::path partialPath = filepath;
         partialPath.replace_extension( L".part" + filepath.extension( ).wstring( ) );
 
-        DownloadOptions downloadOptions{ };
-        downloadOptions.m_CaBundle = m_CaBundle;
-        downloadOptions.m_Url = download.m_SourceUrl;
-        downloadOptions.m_UserAgent = m_UserAgent;
         downloadOptions.m_OutputFilePath = partialPath;
 
         RequestResult result{ };
@@ -151,6 +167,9 @@ std::optional<int> ImageScraper::Service::DownloadMedia( const std::vector<Media
             continue;
         }
 
+        cache.Record( download.m_ContentHash, cacheUrl, fileName );
+        cache.Save( );
+
         m_Sink->OnFileDownloaded( filepathStr, download.m_SourceUrl );
 
         ++filesDownloaded;
@@ -160,12 +179,14 @@ std::optional<int> ImageScraper::Service::DownloadMedia( const std::vector<Media
         SuccessLog( "[%s] (%i/%i) Download complete: %s", __FUNCTION__, filesDownloaded + filesSkipped, totalDownloads, filepathStr.c_str( ) );
     }
 
+    cache.Save( );
+
     InfoLog( "[%s] %s downloads finished, new: %i, already downloaded: %i", __FUNCTION__, providerName.c_str( ), filesDownloaded, filesSkipped );
 
     return filesDownloaded;
 }
 
-std::optional<int> ImageScraper::Service::DownloadMediaUrls( std::vector<std::string>& mediaUrls, const std::filesystem::path& dir )
+std::optional<int> ImageScraper::Service::DownloadMediaUrls( std::vector<std::string>& mediaUrls, const std::filesystem::path& dir, const std::unordered_map<std::string, std::string>& contentHashes )
 {
     std::vector<MediaDownload> downloads{ };
     downloads.reserve( mediaUrls.size( ) );
@@ -174,6 +195,10 @@ std::optional<int> ImageScraper::Service::DownloadMediaUrls( std::vector<std::st
 
     for( std::string& url : mediaUrls )
     {
+        const std::string listedUrl = url;
+        const auto hashIt = contentHashes.find( url );
+        const std::string contentHash = hashIt == contentHashes.end( ) ? std::string{ } : hashIt->second;
+
         if( m_UrlResolver && m_UrlResolver->CanHandle( url ) )
         {
             // Lookups are rate limited, so leave files we already have for DownloadMedia to skip.
@@ -202,7 +227,7 @@ std::optional<int> ImageScraper::Service::DownloadMediaUrls( std::vector<std::st
             url = newUrl;
         }
 
-        downloads.push_back( { url, DownloadHelpers::ExtractFileNameAndExtFromUrl( url ), DownloadMethod::DirectFile } );
+        downloads.push_back( { url, DownloadHelpers::ExtractFileNameAndExtFromUrl( url ), DownloadMethod::DirectFile, contentHash, listedUrl } );
     }
 
     InfoLog( "[%s] Prepared %i downloads from %i urls (%i resolved, %i skipped).", __FUNCTION__, static_cast<int>( downloads.size( ) ), static_cast<int>( mediaUrls.size( ) ), resolvedUrls, skippedUrls );
