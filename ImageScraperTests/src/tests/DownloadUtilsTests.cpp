@@ -2,6 +2,9 @@
 #include "utils/DownloadUtils.h"
 #include "utils/FilesystemUtils.h"
 
+#include <filesystem>
+#include <fstream>
+
 using namespace Microsoft::VisualStudio::CppUnitTestFramework;
 
 namespace ImageScraperTests
@@ -55,6 +58,31 @@ namespace ImageScraperTests
         Assert::IsTrue(  ExtractFileNameAndExtFromUrl( "https://example.com/noextension" ) == "" );
     }
     
+    // ----------------------------------------------------------------------------
+    // IsAlreadyDownloaded
+    // ----------------------------------------------------------------------------
+
+    TEST_METHOD(IsAlreadyDownloaded_Returns_True_Only_For_Non_Empty_Files)
+    {
+        const std::filesystem::path dir = std::filesystem::temp_directory_path( ) / "IsAlreadyDownloadedTest";
+        std::filesystem::create_directories( dir );
+        std::ofstream{ dir / "Complete.mp4" } << "data";
+        std::ofstream{ dir / "empty.mp4" };
+
+        const bool complete = IsAlreadyDownloaded( dir / "Complete.mp4" );
+        const bool differentCase = IsAlreadyDownloaded( dir / "complete.mp4" );
+        const bool empty = IsAlreadyDownloaded( dir / "empty.mp4" );
+        const bool missing = IsAlreadyDownloaded( dir / "missing.mp4" );
+        const bool directory = IsAlreadyDownloaded( dir / "" );
+        std::filesystem::remove_all( dir );
+
+        Assert::IsTrue(  complete );
+        Assert::IsTrue(  differentCase );
+        Assert::IsFalse(  empty );
+        Assert::IsFalse(  missing );
+        Assert::IsFalse(  directory );
+    }
+
     // ----------------------------------------------------------------------------
     // ExtractExtFromFile
     // ----------------------------------------------------------------------------
